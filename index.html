@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🌸 拼豆图纸生成器</title>
+  <style>
+    /* ═══════════ 全局样式 ═══════════ */
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", sans-serif;
+      background: linear-gradient(135deg, #fff0f5 0%, #ffe4e1 30%, #ffd6e0 60%, #fce4ec 100%);
+      background-attachment: fixed;
+      min-height: 100vh;
+      color: #5d3a4a;
+      padding: 20px 10px 40px;
+    }
+
+    /* 背景装饰 */
+    body::before {
+      content: '';
+      position: fixed;
+      top: -80px; right: -80px;
+      width: 280px; height: 280px;
+      background: radial-gradient(circle, rgba(255,182,193,0.25) 0%, transparent 70%);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 0;
+    }
+    body::after {
+      content: '';
+      position: fixed;
+      bottom: -60px; left: -60px;
+      width: 240px; height: 240px;
+      background: radial-gradient(circle, rgba(255,192,203,0.2) 0%, transparent 70%);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ═══════════ 主容器 ═══════════ */
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* ═══════════ 头部 ═══════════ */
+    .header {
+      text-align: center;
+      padding: 30px 20px 20px;
+    }
+    .header h1 {
+      font-size: 2rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, #e91e63, #f06292, #ec407a);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 8px;
+      letter-spacing: 2px;
+    }
+    .header .subtitle {
+      font-size: 0.9rem;
+      color: #c48b9d;
+      letter-spacing: 1px;
+    }
+
+    /* ═══════════ 卡片 ═══════════ */
+    .card {
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(10px);
+      border-radius: 20px;
+      padding: 28px;
+      margin-bottom: 20px;
+      border: 1.5px solid rgba(255, 182, 193, 0.4);
+      box-shadow: 0 4px 24px rgba(233, 30, 99, 0.08),
+                  0 1px 4px rgba(233, 30, 99, 0.06);
+      transition: box-shadow 0.3s;
+    }
+    .card:hover {
+      box-shadow: 0 6px 32px rgba(233, 30, 99, 0.12),
+                  0 2px 6px rgba(233, 30, 99, 0.08);
+    }
+    .card-title {
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: #d81b60;
+      margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .card-title .icon {
+      font-size: 1.3rem;
+    }
+
+    /* ═══════════ 上传区 ═══════════ */
+    .upload-zone {
+      border: 2.5px dashed #f8bbd0;
+      border-radius: 16px;
+      padding: 48px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.3s;
+      background: rgba(255, 240, 245, 0.5);
+      position: relative;
+    }
+    .upload-zone:hover, .upload-zone.drag-over {
+      border-color: #f06292;
+      background: rgba(255, 220, 230, 0.6);
+      transform: translateY(-1px);
+    }
+    .upload-zone .upload-icon {
+      font-size: 3rem;
+      margin-bottom: 12px;
+      display: block;
+    }
+    .upload-zone .upload-text {
+      font-size: 1.05rem;
+      color: #ad1457;
+      font-weight: 500;
+    }
+    .upload-zone .upload-hint {
+      font-size: 0.8rem;
+      color: #c48b9d;
+      margin-top: 6px;
+    }
+    .upload-zone input[type="file"] {
+      display: none;
+    }
+
+    /* 原图预览 */
+    .preview-row {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      margin-top: 16px;
+      flex-wrap: wrap;
+    }
+    .preview-thumb {
+      width: 90px;
+      height: 90px;
+      border-radius: 12px;
+      object-fit: cover;
+      border: 2px solid #f8bbd0;
+    }
+    .preview-info {
+      font-size: 0.85rem;
+      color: #8d6a7a;
+      line-height: 1.6;
+    }
+    .preview-info strong {
+      color: #d81b60;
+    }
+
+    /* ═══════════ 设置区 ═══════════ */
+    .settings-row {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      align-items: flex-end;
+    }
+    .setting-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      flex: 1;
+      min-width: 120px;
+    }
+    .setting-group label {
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: #ad1457;
+    }
+    .setting-group select,
+    .setting-group input {
+      padding: 10px 14px;
+      border: 1.5px solid #f8bbd0;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      background: #fff5f7;
+      color: #5d3a4a;
+      outline: none;
+      transition: border-color 0.3s;
+      font-family: inherit;
+    }
+    .setting-group select:focus,
+    .setting-group input:focus {
+      border-color: #f06292;
+      box-shadow: 0 0 0 3px rgba(240, 98, 146, 0.1);
+    }
+
+    /* ═══════════ 按钮 ═══════════ */
+    .btn {
+      padding: 12px 28px;
+      border: none;
+      border-radius: 25px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s;
+      font-family: inherit;
+      letter-spacing: 0.5px;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #f06292, #ec407a);
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(233, 30, 99, 0.3);
+    }
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(233, 30, 99, 0.4);
+    }
+    .btn-primary:active {
+      transform: translateY(0);
+    }
+    .btn-primary:disabled {
+      background: #e0c0ca;
+      box-shadow: none;
+      cursor: not-allowed;
+      transform: none;
+    }
+    .btn-outline {
+      background: #fff;
+      color: #e91e63;
+      border: 2px solid #f8bbd0;
+    }
+    .btn-outline:hover {
+      background: #fff0f5;
+      border-color: #f06292;
+    }
+    .btn-sm {
+      padding: 8px 18px;
+      font-size: 0.85rem;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 16px;
+    }
+
+    /* ═══════════ 图纸展示区 ═══════════ */
+    .pattern-wrapper {
+      overflow: auto;
+      -webkit-overflow-scrolling: touch;
+      border-radius: 12px;
+      background: #f0ece8;
+      padding: 10px;
+      max-height: 75vh;
+    }
+    .pattern-container {
+      display: inline-block;
+      min-width: 100%;
+    }
+    .pattern-container canvas {
+      image-rendering: auto;
+      border-radius: 6px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+      display: block;
+    }
+
+    /* ═══════════ 缩放控件 ═══════════ */
+    .zoom-controls {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 14px;
+      flex-wrap: wrap;
+    }
+    .zoom-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 2px solid #f8bbd0;
+      background: #fff;
+      color: #d81b60;
+      font-size: 1.2rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+      line-height: 1;
+    }
+    .zoom-btn:hover {
+      background: #fff0f5;
+      border-color: #f06292;
+    }
+    .zoom-btn:active {
+      transform: scale(0.92);
+    }
+    .zoom-slider {
+      width: 120px;
+      accent-color: #f06292;
+      cursor: pointer;
+    }
+    .zoom-label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #d81b60;
+      min-width: 42px;
+      text-align: center;
+    }
+
+    /* ═══════════ 网格信息 ═══════════ */
+    .grid-info {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-top: 12px;
+      font-size: 0.85rem;
+      color: #8d6a7a;
+    }
+    .grid-info span {
+      background: #fff0f5;
+      padding: 4px 12px;
+      border-radius: 12px;
+      border: 1px solid #f8bbd0;
+    }
+    .grid-info strong {
+      color: #d81b60;
+    }
+
+    /* ═══════════ 图例 ═══════════ */
+    .legend-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+      font-size: 0.85rem;
+    }
+    .legend-table th {
+      background: #fce4ec;
+      padding: 10px 12px;
+      text-align: left;
+      font-weight: 600;
+      color: #ad1457;
+      border-bottom: 2px solid #f8bbd0;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .legend-table td {
+      padding: 8px 12px;
+      border-bottom: 1px solid #fce4ec;
+      vertical-align: middle;
+    }
+    .legend-table tr:hover td {
+      background: #fff5f7;
+    }
+    .legend-swatch {
+      display: inline-block;
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      border: 1.5px solid rgba(0,0,0,0.1);
+      vertical-align: middle;
+      box-shadow: inset 0 0 0 3px rgba(255,255,255,0.35);
+    }
+    .legend-count {
+      display: inline-block;
+      background: #fce4ec;
+      padding: 2px 10px;
+      border-radius: 10px;
+      font-weight: 600;
+      color: #d81b60;
+      font-size: 0.8rem;
+    }
+
+    /* ═══════════ Loading ═══════════ */
+    .loading {
+      display: none;
+      text-align: center;
+      padding: 30px;
+    }
+    .loading.active {
+      display: block;
+    }
+    .spinner {
+      width: 36px;
+      height: 36px;
+      border: 3px solid #f8bbd0;
+      border-top-color: #f06292;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin: 0 auto 12px;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* ═══════════ 页脚 ═══════════ */
+    .footer {
+      text-align: center;
+      padding: 20px;
+      color: #c48b9d;
+      font-size: 0.8rem;
+      letter-spacing: 0.5px;
+    }
+    .footer .heart {
+      color: #f06292;
+    }
+
+    /* ═══════════ 响应式 ═══════════ */
+    @media (max-width: 600px) {
+      .header h1 { font-size: 1.5rem; }
+      .card { padding: 18px; border-radius: 14px; }
+      .settings-row { gap: 10px; }
+      .setting-group { min-width: 100px; }
+      .btn { padding: 10px 20px; font-size: 0.9rem; }
+      .upload-zone { padding: 32px 14px; }
+      .legend-table { font-size: 0.75rem; }
+      .legend-table th, .legend-table td { padding: 6px 8px; }
+      .legend-swatch { width: 22px; height: 22px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <!-- ═══════════ 头部 ═══════════ -->
+  <div class="header">
+    <h1>🌸 拼豆图纸生成器</h1>
+    <p class="subtitle">上传照片 · 自动生成拼豆图纸 · 标注色号</p>
+  </div>
+
+  <!-- ═══════════ 上传区 ═══════════ -->
+  <div class="card">
+    <div class="card-title"><span class="icon">📸</span> 上传照片</div>
+    <div class="upload-zone" id="uploadZone">
+      <span class="upload-icon">🖼️</span>
+      <div class="upload-text">拖拽图片到此处，或 <strong>点击选择</strong></div>
+      <div class="upload-hint">支持 JPG / PNG / WebP 格式</div>
+      <input type="file" id="fileInput" accept="image/*">
+    </div>
+    <div class="preview-row" id="previewRow" style="display:none;">
+      <img class="preview-thumb" id="previewImg" src="" alt="预览">
+      <div class="preview-info" id="previewInfo"></div>
+    </div>
+  </div>
+
+  <!-- ═══════════ 设置区 ═══════════ -->
+  <div class="card">
+    <div class="card-title"><span class="icon">⚙️</span> 图纸设置</div>
+    <div class="settings-row">
+      <div class="setting-group">
+        <label for="gridWidth">网格宽度（豆数）</label>
+        <select id="gridWidth">
+          <option value="19">19</option>
+          <option value="29" selected>29（标准方板）</option>
+          <option value="39">39</option>
+          <option value="49">49</option>
+          <option value="58">58（大板横向）</option>
+        </select>
+      </div>
+      <div class="setting-group">
+        <label for="gridHeight">网格高度（豆数）</label>
+        <select id="gridHeight">
+          <option value="19">19</option>
+          <option value="29" selected>29（标准方板）</option>
+          <option value="39">39</option>
+          <option value="49">49</option>
+          <option value="58">58</option>
+        </select>
+      </div>
+      <div class="setting-group">
+        <label for="colorLimit">颜色数量限制</label>
+        <select id="colorLimit">
+          <option value="0" selected>自动（不限）</option>
+          <option value="8">最多 8 色</option>
+          <option value="12">最多 12 色</option>
+          <option value="16">最多 16 色</option>
+          <option value="24">最多 24 色</option>
+          <option value="32">最多 32 色</option>
+          <option value="48">最多 48 色</option>
+        </select>
+      </div>
+      <div class="setting-group">
+        <label for="beadSize">显示大小</label>
+        <select id="beadSize">
+          <option value="10">小</option>
+          <option value="14" selected>中</option>
+          <option value="18">大</option>
+          <option value="24">特大</option>
+        </select>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" id="generateBtn" disabled>✨ 生成图纸</button>
+      <button class="btn btn-outline btn-sm" id="resetBtn" style="display:none;">🔄 重新上传</button>
+    </div>
+  </div>
+
+  <!-- ═══════════ Loading ═══════════ -->
+  <div class="loading" id="loading">
+    <div class="spinner"></div>
+    <p style="color:#ad1457;">正在生成拼豆图纸...</p>
+  </div>
+
+  <!-- ═══════════ 图纸展示区 ═══════════ -->
+  <div class="card" id="resultCard" style="display:none;">
+    <div class="card-title"><span class="icon">🎨</span> 拼豆图纸</div>
+    <div class="pattern-wrapper" id="patternWrapper">
+      <div class="pattern-container" id="patternContainer">
+        <canvas id="patternCanvas"></canvas>
+      </div>
+    </div>
+    <div class="zoom-controls" id="zoomControls" style="display:none;">
+      <button class="zoom-btn" id="zoomOutBtn" title="缩小">−</button>
+      <input type="range" class="zoom-slider" id="zoomSlider" min="40" max="250" value="100" step="5">
+      <button class="zoom-btn" id="zoomInBtn" title="放大">+</button>
+      <span class="zoom-label" id="zoomLabel">100%</span>
+      <button class="btn btn-outline btn-sm" id="zoomFitBtn">📱 适应屏幕</button>
+      <button class="btn btn-outline btn-sm" id="zoomResetBtn">1:1 原始</button>
+    </div>
+    <div class="grid-info" id="gridInfo"></div>
+    <div class="btn-row" style="justify-content:center;">
+      <button class="btn btn-primary" id="downloadBtn" style="display:none;">💾 下载图纸 PNG</button>
+    </div>
+  </div>
+
+  <!-- ═══════════ 颜色图例 ═══════════ -->
+  <div class="card" id="legendCard" style="display:none;">
+    <div class="card-title"><span class="icon">📋</span> 颜色图例</div>
+    <div style="overflow-x:auto;">
+      <table class="legend-table" id="legendTable">
+        <thead>
+          <tr>
+            <th>色块</th>
+            <th>品牌</th>
+            <th>色号</th>
+            <th>颜色名</th>
+            <th>数量</th>
+          </tr>
+        </thead>
+        <tbody id="legendBody"></tbody>
+      </table>
+    </div>
+    <div class="grid-info" style="margin-top:14px;" id="legendSummary"></div>
+  </div>
+
+  <!-- ═══════════ 页脚 ═══════════ -->
+  <div class="footer">
+    Made with <span class="heart">❤</span> for 宝宝的拼豆手作时光
+  </div>
+</div>
+
+<!-- JS 库 -->
+<script src="palette.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
